@@ -1,0 +1,19 @@
+Tentukan poligon area studi dan masker opsional untuk pengecualian.
+
+// The study area polygon is a rectangular shape that covers most of Indonesia. This polygon is used to limit or narrow down the analysis, for example when exporting mosaics, stabilizing maps, or calculating statistics.
+var geometry = 
+    /* color: #8caed6 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+    ee.Geometry.Polygon(
+        [[[93.1992958417053, 7.319922107701597],
+          [93.1992958417053, -11.952323211346949],
+          [142.5498817792053, -11.952323211346949],
+          [142.5498817792053, 7.319922107701597]]], null, false),
+
+// An empty FeatureCollection initialized to cover the areas to be excluded from processing. It is currently empty, but can be populated with features (e.g., non-study areas or problem areas) to remove them from the analysis.
+    erase = /* color: #ff0606 */ee.FeatureCollection([]);

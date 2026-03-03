@@ -1,0 +1,18 @@
+# Area of Interest (AOI)
+
+--This section initializes a rectangular polygon geometry defining the spatial extent of the study area (Indonesia region).  
+--The AOI is used to constrain image processing, sampling, and model training workflows.
+
+var geometry = 
+    /* color: #d63000 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+    ee.Geometry.Polygon(
+        [[[93.91604681963418, 7.247803744427229],
+          [93.91604681963418, -11.937466481601854],
+          [142.29983588213418, -11.937466481601854],
+          [142.29983588213418, 7.247803744427229]]], null, false);

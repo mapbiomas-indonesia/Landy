@@ -1,0 +1,1 @@
+var files_list_point = hasil dari Collecting primary samples / 1.js

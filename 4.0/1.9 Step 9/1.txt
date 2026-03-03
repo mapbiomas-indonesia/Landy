@@ -1,0 +1,6 @@
+// Initialize empty class-specific FeatureCollections for forest, natural non-forest, agriculture, non-vegetated, and water
+var c03_forest = /* color: #00ff3f */ee.FeatureCollection([]),
+    c13_natural_non_forest = /* color: #d2ffa7 */ee.FeatureCollection([]),
+    c21_agriculture = /* color: #ffff00 */ee.FeatureCollection([]),
+    c25_other_non_vegetated = /* color: #875555 */ee.FeatureCollection([]),
+    c33_water = /* color: #6481ff */ee.FeatureCollection([]);

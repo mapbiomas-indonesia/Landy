@@ -1,0 +1,569 @@
+var new_data = ee.Image("projects/mapbiomas-indonesia/COLLECTION4/Basic_Class_Col4/03_classification/03a_classify_primary_sample_v1_1988_2023")
+
+var classIds = [
+[3],[13],[21],[25],[33]]
+  
+var periods = [
+    [1988, 2023]
+];
+
+var reclass = [
+  [3,13,21,25,33],
+  [3,13,21,25,33]
+  ]
+
+var Palettes = require('users/mapbiomas/modules:Palettes.js');
+var palette = Palettes.get('classification8');
+var vis = {
+          'min': 0,
+          'max': 62,
+          'palette': palette,
+          'format': 'png'
+      };
+
+
+var years = [
+              '1988','1989','1990','1991','1992','1993','1994',
+              '1995','1996','1997','1998','1999','2000','2001',
+              '2002','2003','2004','2005','2006','2007','2008',
+              '2009','2010','2011','2012','2013','2014','2015',
+              '2016','2017','2018','2019','2020','2021','2022',
+              '2023'
+               ];
+
+var blank   = ee.Image(1).uint8()
+
+for (var i_year=0;i_year<years.length; i_year++){
+  var year = years[i_year];
+         var image = new_data.select('classification_' + year).unmask(0);
+         image = image.rename('classification_' + year);
+  if (i_year == 0){ var new_data_reclass = image.rename('classification_'+year) }  
+  else {new_data_reclass = new_data_reclass.addBands(image.rename('classification_'+year)); }
+
+};
+
+Map.addLayer(new_data_reclass.select('classification_'+year), vis, 'new_data_reclass '+year, true);
+
+var pixelArea = ee.Image.pixelArea().divide(1000000);
+
+var Legend = require('users/joaovsiqueira1/packages:Legend.js');
+var Palettes = require('users/mapbiomas/modules:Palettes.js');
+var ColorRamp = require('users/joaovsiqueira1/packages:ColorRamp.js');
+
+var mpbPalette = Palettes.get('classification6');
+
+// defined user functions
+/**
+ * 
+ * @param {*} image 
+ * @returns 
+ */
+var calculateNumberOfClasses = function (image) {
+
+    var nClasses = image.reduce(ee.Reducer.countDistinctNonNull());
+
+    return nClasses.rename('number_of_classes');
+};
+
+/**
+ * 
+ * @param {*} image 
+ * @returns 
+ */
+var calculateNumberOfChanges = function (image) {
+
+    var nChanges = image.reduce(ee.Reducer.countRuns()).subtract(1);
+
+    return nChanges.rename('number_of_changes');
+};
+
+/**
+ * visualization
+ */
+var visParams = {
+    'number_of_changes': {
+        'min': 0,
+        'max': 7,
+        'palette': [
+            "#C8C8C8",
+            "#FED266",
+            "#FBA713",
+            "#cb701b",
+            "#a95512",
+            "#662000",
+            "#cb181d"
+        ],
+        'format': 'png'
+    },
+    'number_of_classes': {
+        'min': 1,
+        'max': 5,
+        'palette': [
+            "#C8C8C8",
+            "#AE78B2",
+            "#772D8F",
+            "#4C226A",
+            "#22053A"
+        ],
+        'format': 'png'
+    },
+    'stable': {
+        'min': 0,
+        'max': 49,
+        'palette': Palettes.get('classification6'),
+        'format': 'png'
+    },
+    'trajectories': {
+        'min': 1,
+        'max': 8,
+        'palette': [
+            "#c4c3c0", //[1] Ab-Ab Ch=0
+            "#666666", //[2] Pr-Pr Ch=0
+            "#020e7a", //[3] Ab-Pr Ch=1
+            "#941004", //[4] Pr-Ab Ch=1
+            "#14a5e3", //[5] Ab-Pr Ch>2
+            "#f5261b", //[6] Pr-Ab Ch>2
+            "#9c931f", //[7] Ab-Ab Ch>1
+            "#ffff00", //[8] Pr-Pr Ch>1
+
+            // "#c8c8c8", //[1] Ab-Ab Ch=0
+            // "#999999", //[2] Pr-Pr Ch=0
+            // "#00598d", //[3] Ab-Pr Ch=1
+            // "#9d006d", //[4] Pr-Ab Ch=1
+            // "#02d6f2", //[5] Ab-Pr Ch>2
+            // "#ff4dd5", //[6] Pr-Ab Ch>2
+            // "#f58700", //[7] Ab-Ab Ch>1
+            // "#ffbf70", //[8] Pr-Pr Ch>1
+        ],
+        'format': 'png'
+    }
+};
+
+var image = new_data_reclass;
+
+periods.forEach(
+    function (period) {
+        var count = period[1] - period[0] + 1;
+
+        var bands = Array.apply(null, Array(count)).map(
+            function (_, i) {
+                return 'classification_' + (period[0] + i).toString();
+            }
+        );
+
+        var imagePeriod = image.select(bands);
+
+        var nClasses = calculateNumberOfClasses(imagePeriod);
+
+        var nChanges = calculateNumberOfChanges(imagePeriod);
+
+        var stable = imagePeriod.select(0).mask(nClasses.eq(1));
+
+        Map.addLayer(nClasses, visParams.number_of_classes, period + ' number of classes ', false);
+        Map.addLayer(nChanges, visParams.number_of_changes, period + ' number of changes ', false);
+       
+        Export.image.toAsset({
+          image: nClasses,
+          description:'number_of_classes_88_23',
+          assetId : 'projects/mapbiomas-indonesia/COLLECTION4/Basic_Class_Col4/03_classification/number_of_classes_88_23',
+          pyramidingPolicy: {default:'mode'},
+          region: nClasses.geometry(),
+          scale: 30,
+          crs: 'EPSG:4326',
+          maxPixels: 1e13,
+          })
+          
+          Export.image.toAsset({
+          image: nChanges,
+          description: 'number_of_changes_88_23', 
+          assetId : 'projects/mapbiomas-indonesia/COLLECTION4/Basic_Class_Col4/03_classification/number_of_changes_88_23', 
+          pyramidingPolicy: {default:'mode'},
+          region: nChanges.geometry(),
+          scale: 30,
+          crs: 'EPSG:4326',
+          maxPixels: 1e13,
+          })
+        Map.addLayer(stable, visParams.stable, period + ' stable ', false);
+
+        classIds.forEach(
+            function (classList) {
+                var classIdsMask = ee.List(bands).iterate(
+                    function (band, allMasks) {
+                        var mask = imagePeriod.select([band])
+                            .remap(classList, ee.List.repeat(1, classList.length), 0);
+
+                        return ee.Image(allMasks).addBands(mask);
+                    },
+                    ee.Image().select()
+                );
+
+                classIdsMask = ee.Image(classIdsMask).rename(bands);
+
+                var nChanges = calculateNumberOfChanges(classIdsMask);
+
+                var nChangesEq0 = nChanges.eq(0); //  no change
+                var nChangesEq1 = nChanges.eq(1); //  1 change
+                var nChangesGt1 = nChanges.gt(1); // >1 changes
+
+                var t1 = classIdsMask.select(bands[0]);
+                var tn = classIdsMask.select(bands[bands.length - 1]);
+
+                // categories
+                var abAbCh0 = t1.eq(0).and(nChangesEq0);
+                var prPrCh0 = t1.eq(1).and(nChangesEq0);
+                var abPrCh1 = t1.eq(0).and(nChangesEq1).and(tn.eq(1));
+                var prAbCh1 = t1.eq(1).and(nChangesEq1).and(tn.eq(0));
+                var abPrCh2 = t1.eq(0).and(nChangesGt1).and(tn.eq(1));
+                var prAbCh2 = t1.eq(1).and(nChangesGt1).and(tn.eq(0));
+                var abAbCh1 = t1.eq(0).and(nChangesGt1).and(tn.eq(0));
+                var prPrCh1 = t1.eq(1).and(nChangesGt1).and(tn.eq(1));
+
+                // (*) the classes Ab-Ab and Pr-Pr the classes were joined
+                var trajectories = ee.Image(0)
+                    .where(abAbCh0, 1)  //[1] Ab-Ab Ch=0
+                    .where(prPrCh0, 2)  //[2] Pr-Pr Ch=0
+                    .where(abPrCh1, 3)  //[3] Ab-Pr Ch=1
+                    .where(prAbCh1, 4)  //[4] Pr-Ab Ch=1
+                    .where(abPrCh2, 5)  //[5] Ab-Pr Ch>2
+                    .where(prAbCh2, 6)  //[6] Pr-Ab Ch>2
+                    .where(abAbCh1, 7)  //[7] Ab-Ab Ch>1 (*)
+                    .where(prPrCh1, 7); //[8] Pr-Pr Ch>1 (*)
+
+                trajectories = trajectories.rename('trajectories').selfMask();
+
+                Map.addLayer(trajectories, visParams.trajectories, period + ' trajectories ' + classList, false);
+
+            }
+        );
+    }
+);
+
+var incidentsLegend = Legend.getLegend(
+    {
+        "title": "Number of changes",
+        "layers": [
+            ["#C8C8C8", 0, " no Change"],
+            ["#FED266", 1, " 1 Change"],
+            ["#FBA713", 2, " 2 Changes"],
+            ["#cb701b", 3, " 3 Changes"],
+            ["#a95512", 4, " 4 Changes"],
+            ["#662000", 5, " 5 Changes"],
+            ["#cb181d", 6, ">6 Changes"],
+        ],
+        "style": {
+            "backgroundColor": "#ffffff",
+            "color": "#212121",
+            "fontSize": '12px',
+            "iconSize": '14px',
+        },
+        "orientation": "vertical"
+    }
+);
+
+var statesLegend = Legend.getLegend(
+    {
+        "title": "Number of classes",
+        "layers": [
+            ["#C8C8C8", 1, " 1 Classe"],
+            ["#AE78B2", 2, " 2 Classes"],
+            ["#772D8F", 3, " 3 Classes"],
+            ["#4C226A", 4, " 4 Classes"],
+            ["#22053A", 5, ">5 Classes"],
+        ],
+        "style": {
+            "backgroundColor": "#ffffff",
+            "color": "#212121",
+            "fontSize": '12px',
+            "iconSize": '14px',
+        },
+        "orientation": "vertical"
+    }
+);
+
+var trajectoriesLegend = Legend.getLegend(
+    {
+        "title": "Trajectories",
+        "layers": [
+            ["#c4c3c0", 1, "Ab-Ab Ch=0"],
+            ["#666666", 2, "Pr-Pr Ch=0"],
+            ["#020e7a", 3, "Ab-Pr Ch=1"],
+            ["#941004", 4, "Pr-Ab Ch=1"],
+            ["#14a5e3", 5, "Ab-Pr Ch>2"],
+            ["#f5261b", 6, "Pr-Ab Ch>2"],
+            ["#9c931f", 7, "Ab-Ab or Pr-Pr Ch>1"],
+            // ["#ffff00", 8, "Pr-Pr Ch>1"],
+            // ["#c8c8c8", 1, "Ab-Ab Ch=0"],
+            // ["#999999", 2, "Pr-Pr Ch=0"],
+            // ["#00598d", 3, "Ab-Pr Ch=1"],
+            // ["#9d006d", 4, "Pr-Ab Ch=1"],
+            // ["#02d6f2", 5, "Ab-Pr Ch>2"],
+            // ["#ff4dd5", 6, "Pr-Ab Ch>2"],
+            // ["#f58700", 7, "Ab-Ab Ch>1"],
+            // ["#ffbf70", 8, "Pr-Pr Ch>1"],
+        ],
+        "style": {
+            "backgroundColor": "#ffffff",
+            "color": "#212121",
+            "fontSize": '12px',
+            "iconSize": '14px',
+        },
+        "orientation": "vertical"
+    }
+);
+
+var panel = ui.Panel({
+    widgets: [
+        incidentsLegend,
+        statesLegend,
+        trajectoriesLegend
+    ],
+    style: {
+        position: 'bottom-left'
+    }
+});
+
+Map.add(panel);
+
+
+var palette = require('users/mapbiomas/modules:Palettes.js').get('classification7');
+///
+var Chart = {
+
+    options: {
+        'title': 'Inspector',
+        'legend': 'none',
+        'chartArea': {
+            left: 30,
+            right: 2,
+        },
+        'titleTextStyle': {
+            color: '#ffffff',
+            fontSize: 10,
+            bold: true,
+            italic: false
+        },
+        'tooltip': {
+            textStyle: {
+                fontSize: 10,
+            },
+        },
+        'backgroundColor': '#21242E',
+        'pointSize': 6,
+        'crosshair': {
+            trigger: 'both',
+            orientation: 'vertical',
+            focused: {
+                color: '#dddddd'
+            }
+        },
+        'hAxis': {
+            slantedTextAngle: 90,
+            slantedText: true,
+            textStyle: {
+                color: '#ffffff',
+                fontSize: 8,
+                fontName: 'Arial',
+                bold: false,
+                italic: false
+            },
+            titleTextStyle: {
+                color: '#ffffff',
+                fontSize: 10,
+                fontName: 'Arial',
+                bold: true,
+                italic: false
+            },
+            viewWindow: {
+                max: 37,
+                min: 0
+            },
+            gridlines: {
+                color: '#21242E',
+                interval: 1
+            },
+            minorGridlines: {
+                color: '#21242E'
+            }
+        },
+        'vAxis': {
+            title: 'Class',
+            textStyle: {
+                color: '#ffffff',
+                fontSize: 10,
+                bold: false,
+                italic: false
+            },
+            titleTextStyle: {
+                color: '#ffffff',
+                fontSize: 10,
+                bold: false,
+                italic: false
+            },
+            viewWindow: {
+                max: 33,
+                min: 0
+            },
+            gridlines: {
+                color: '#21242E',
+                interval: 2
+            },
+            minorGridlines: {
+                color: '#21242E'
+            }
+        },
+        'lineWidth': 0,
+        'height': '150px',
+        'margin': '0px 0px 0px 0px',
+        'series': {
+            0: { color: '#21242E' }
+        },
+
+    },
+
+    data: {
+        image: null,
+        point: null
+    },
+
+    legend: {
+        0: { 'color': '#ffffff', 'name': 'No Data' },
+        3: { 'color': '#006400', 'name': 'Forest Formation' },
+        13: { 'color': '#FFD700', 'name': 'Other Non Forest' },
+        21: { 'color': '#7CFC00', 'name': 'Other Agriculture' },
+        25: { 'color': '#D3D3D3', 'name': 'Other Non Vegetation' },
+        33: { 'color': '#1E90FF', 'name': 'Water Bodies' },
+    },
+
+    init: function () {
+        Chart.data.image = new_data_reclass
+        Chart.ui.init();
+    },
+
+    getSamplePoint: function (image, points) {
+        return image.sampleRegions({
+            'collection': points,
+            'scale': 30,
+            'geometries': true
+        });
+    },
+
+    ui: {
+        init: function () {
+            Chart.ui.form.init();
+            Chart.ui.activateMapOnClick();
+        },
+
+        activateMapOnClick: function () {
+            Map.onClick(function (coords) {
+                var point = ee.Geometry.Point(coords.lon, coords.lat);
+                var bandNames = Chart.data.image.bandNames();
+                var newBandNames = bandNames.map(function (bandName) {
+                    return ee.String(ee.List(ee.String(bandName).split('_')).get(1));
+                });
+                var image = Chart.data.image.select(bandNames, newBandNames);
+                Chart.ui.inspect(Chart.ui.form.chartInspector, image, point, 1.0);
+            });
+            Map.style().set('cursor', 'crosshair');
+        },
+
+        refreshGraph: function (chart, sample, opacity) {
+
+            sample.evaluate(
+                function (featureCollection) {
+
+                    if (featureCollection !== null) {
+                        print(featureCollection.features);
+
+                        var pixels = featureCollection.features.map(
+                            function (features) {
+                                return features.properties;
+                            }
+                        );
+
+                        var bands = Object.getOwnPropertyNames(pixels[0]);
+
+                        var dataTable = bands.map(
+                            function (band) {
+                                var value = pixels.map(
+                                    function (pixel) {
+                                        return pixel[band];
+                                    }
+                                );
+
+                                return [band].concat(value);
+                            }
+                        );
+
+                        dataTable = dataTable.map(
+                            function (point) {
+                                var color = Chart.legend[point[1]].color;
+                                var name = Chart.legend[point[1]].name;
+                                var value = String(point[1]);
+
+                                var style = 'point {size: 4; fill-color: ' + color + '; opacity: ' + opacity + '}';
+                                var tooltip = 'year: ' + point[0] + ', class: [' + value + '] ' + name;
+
+                                return point.concat(style).concat(tooltip);
+                            }
+                        );
+
+                        var headers = [
+                            'serie',
+                            'id',
+                            { 'type': 'string', 'role': 'style' },
+                            { 'type': 'string', 'role': 'tooltip' }
+                        ];
+
+                        dataTable = [headers].concat(dataTable);
+
+                        chart.setDataTable(dataTable);
+
+                    }
+                }
+            );
+        },
+
+        refreshMap: function () {
+            var pointLayer = Map.layers().filter(function (layer) {
+                return layer.get('name') === 'Point';
+            });
+            if (pointLayer.length > 0) {
+                Map.remove(pointLayer[0]);
+            }
+            Map.addLayer(Chart.data.point, { color: 'red' }, 'Point');
+        },
+
+        inspect: function (chart, image, point, opacity) {
+            Chart.data.point = Chart.getSamplePoint(image, ee.FeatureCollection(point));
+            Chart.ui.refreshMap();
+            Chart.ui.refreshGraph(chart, Chart.data.point, opacity);
+        },
+
+        form: {
+            init: function () {
+                Chart.ui.form.panelChart.add(Chart.ui.form.chartInspector);
+                Chart.options.title = 'Time Series Viewer';
+                Chart.ui.form.chartInspector.setOptions(Chart.options);
+                Map.add(Chart.ui.form.panelChart);
+            },
+
+            panelChart: ui.Panel({
+                'layout': ui.Panel.Layout.flow('vertical'),
+                'style': {
+                    'width': '350px',
+                    'position': 'bottom-right',
+                    'margin': '0px 0px 0px 0px',
+                    'padding': '0px',
+                    'backgroundColor': '#21242E'
+                },
+            }),
+
+            chartInspector: ui.Chart([
+                ['Serie', ''],
+                ['', -1000],
+            ]),
+        }
+    }
+};
+
+Chart.init();

@@ -1,0 +1,14 @@
+// Define rectangular AOI polygon covering the full study region for clipping and analysis
+var geometry = 
+    /* color: #d63000 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+    ee.Geometry.Polygon(
+        [[[91.02522959859017, 7.803881233424598],
+          [91.02522959859017, -15.193733946749452],
+          [145.7810889735902, -15.193733946749452],
+          [145.7810889735902, 7.803881233424598]]], null, false);

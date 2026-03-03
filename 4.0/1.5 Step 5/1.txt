@@ -1,0 +1,16 @@
+// Initialize empty FeatureCollections for each MapBiomas land-cover class 
+var c03_forest = /* color: #00ff3f */ee.FeatureCollection([]),
+    c13_natural_non_forest = /* color: #d2ffa7 */ee.FeatureCollection([]),
+    c21_agriculture = /* color: #ffff00 */ee.FeatureCollection([]),
+    c25_other_non_vegetated = /* color: #875555 */ee.FeatureCollection([]),
+    c33_water = /* color: #6481ff */ee.FeatureCollection([]);
+
+
+
+
+Details:
+c03_forest → Forest areas
+c13_natural_non_forest → Natural non-forest areas (e.g., savanna, shrubs, wetlands)
+c21_agriculture → Agricultural land
+c25_other_non_vegetated → Non-vegetated areas (e.g., urban, bare soil, roads)
+c33_water → Water bodies

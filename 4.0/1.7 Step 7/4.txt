@@ -1,0 +1,14 @@
+// Define the AOI polygon that covers the study area (Indonesia) for cutting and analysis.
+var geometry = 
+    /* color: #d63000 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+    ee.Geometry.Polygon(
+        [[[91.39309522471638, 8.158498513232246],
+          [91.39309522471638, -15.102600028449912],
+          [146.85207959971638, -15.102600028449912],
+          [146.85207959971638, 8.158498513232246]]], null, false);

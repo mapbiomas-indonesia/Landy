@@ -1,0 +1,14 @@
+//// Tentukan poligon AOI yang mencakup wilayah studi (Indonesia) untuk pemotongan dan analisis
+var geometry = 
+    /* color: #d63000 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+    ee.Geometry.Polygon(
+        [[[93.76877211243085, 7.137828025593861],
+          [93.76877211243085, -11.443544619577057],
+          [142.46017836243084, -11.443544619577057],
+          [142.46017836243084, 7.137828025593861]]], null, false);

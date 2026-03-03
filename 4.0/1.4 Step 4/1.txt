@@ -1,0 +1,31 @@
+//Define a Mask and Study Region for MapBiomas Analysis
+
+//Contains polygon samples representing areas to be excluded from the analysis.
+
+var erase = 
+    /* color: #d63000 */
+    /* shown: false */
+    ee.FeatureCollection(
+        [ee.Feature(
+            ee.Geometry.Polygon(
+                [[[110.3462840070261, -4.418712959925588],
+                  [110.8406687726511, -4.572048339220955],
+                  [109.9947215070261, -3.366473482015013]]]),
+            {
+              "system:index": "0"
+            })]),
+    geometry = 
+    /* color: #79c7d6 */
+    /* shown: false */
+    /* displayProperties: [
+      {
+        "type": "rectangle"
+      }
+    ] */
+ 
+ // Defines the complete study area for Indonesia. This serves as a spatial scope for exporting or processing imagery, such as during gap filling or stable map creation.
+    ee.Geometry.Polygon(
+        [[[94.47885419694022, 6.053456672895191],
+          [94.47885419694022, -11.436664080664734],
+          [141.3245573219402, -11.436664080664734],
+          [141.3245573219402, 6.053456672895191]]], null, false);
